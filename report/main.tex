@@ -312,11 +312,8 @@ the scripts that produce every table and figure of this report from the raw resu
 
 Let $W$ be return from $t$ through $t+19$, covering ten decisions during the blackout and ten after vision returns. Within each checkpoint and start we measure the full-minus-short difference under each visual condition. Our primary contrast is the blackout difference minus the normal-vision difference. We average the ten paired contrasts within each checkpoint, then average the three checkpoint means equally.
 \paragraph{Random collection.} We train 3 seeds (0--2) for 500 episodes on cartpole swingup at the paper's
-setting, with the test protocol of the model-design runs. The planned-collection baseline is Claim~1's RSSM at the
-paper's setting, so no baseline runs were needed. Gaps use Welch's 95\% confidence interval over the 3 seed means,
-and we also check whether every random-collection seed lies below every planned seed. The imagination test is the
-one of the final evaluation, on the 10 final test episodes of each run, whereas Table~\ref{tab:prediction} uses 5
-fresh episodes, so only the size of differences between the two is comparable.
+setting, with the test protocol and statistics above. The planned-collection baseline is Claim~1's RSSM at the
+paper's setting. Its imagination test uses the 10 final test episodes of each run.
 \subsection{Computational requirements}
 \label{sec:compute}
 
@@ -325,11 +322,11 @@ run took 6.4 hours on cartpole and 8.9 on cheetah, with at most 13.8\,GiB of GPU
 GPU-hours in total (tuning 47, diagnostics 7, final runs 185) and none diverged; our plan had estimated 75--150
 GPU-hours for cartpole alone. We validated the port beforehand on an RTX~4080 Super, where a 1,000-episode cheetah
 run takes 5.3 hours. Compute limited us to 2 tasks, 500 episodes, 3 seeds, and 4 tuning settings chosen on one
-task and seed. Claim 2 used existing weights and a single A100 2g.20gb MIG slice. The 120 scored rollouts took 16.4 minutes in total, excluding model loading, pilot runs and three unscored warm-ups.
+task and seed. Claim 2 used existing weights on the same MIG slice; its 120 scored rollouts took 16.4 minutes.
 Claim 3 ran on one RTX~4080 Super with a Ryzen~7 7800X3D. Training the five further 1,000-episode models took 22.3
 hours (3.9--4.9 each), and the 5.3-hour validation run served as cheetah seed 0. Evaluating the learned models took
 1.2 GPU-hours, and planning in the true simulator 2.9 hours on 12 CPU threads.
-Claim 4 used the same A100 2g.20gb MIG slice, one run at a time. A 500-episode random-collection run took about 2.9 hours and about 13\,GiB of GPU memory, about 9 GPU-hours for the three runs.
+Claim 4 used the same MIG slice: a random-collection run took about 2.9 hours and 13\,GiB, 9 GPU-hours in total.
 
 
 \section{Results}
@@ -390,18 +387,6 @@ and 339), as does the paper's percentile band.
 
 \paragraph{Claim 2: history under visual blackout.} Supported on average on cartpole. Claim 1b compares the RSSM with a model lacking a deterministic path. Here we keep the trained RSSM and change the history available to it. Section~\ref{sec:history} reports this additional test of the paper's explanation.
 
-\begin{figure}[t]
-\begin{center}
-\includegraphics[width=\linewidth]{figures/planner.pdf}
-\end{center}
-\vspace{-1em}
-\caption{Claim 3: return by planning horizon with the true simulator (black) and the learned model (blue, mean of
-3 models), for each candidate count $J$ (line style). Each point is the mean of 10 episodes, per model for the
-learned model. The shaded band spans the lowest to the highest model at $J=1000$. Stars mark each condition's best
-setting.}
-\label{fig:planner}
-\end{figure}
-
 \begin{table}[t]
 \caption{Claim 3: planner settings with the true simulator and the learned model (3 models per task, 10 episodes
 per setting each). Rank agreement is Spearman's correlation between the two rankings of the 12 settings, with a
@@ -414,8 +399,8 @@ per setting each). Rank agreement is Spearman's correlation between the two rank
 \end{table}
 
 \paragraph{Claim 3: planner settings found with the true simulator suit the learned model. Partially supported.}
-The simulator side reproduces the paper (Figure~\ref{fig:planner}, Table~\ref{tab:planner-summary}; full grid in
-Table~\ref{tab:planner-grid}). At the paper's setting the true simulator scores 850 on cartpole, as in the paper's Table~1, but
+The simulator side reproduces the paper (Table~\ref{tab:planner-summary}; curves in Figure~\ref{fig:planner} and full grid in
+Table~\ref{tab:planner-grid}, Appendix~\ref{appx:planner}). At the paper's setting the true simulator scores 850 on cartpole, as in the paper's Table~1, but
 773 on cheetah, above the paper's 656. On cheetah, $H=6$ is the worst horizon (mean 605 over the three candidate
 counts) and $H=8$ the best (864), as the paper's Figure~12 reports. Our best setting there, 893 at $H=8$ and $J=1000$, is above
 Figure~12's maximum of 837. The six trained models match the paper at its setting. Over 30 test episodes each,
@@ -432,13 +417,8 @@ for the best, a loss of 19\%. It scores below the paper's setting with every mod
 model the best horizon moves from 8 to 12 (means over candidate counts: 544 at $H=8$, 636 at $H=12$), and all three
 models are best at $H=12$, $J=1000$. Short horizons also make the learned agent fail outright in some episodes.
 Episodes scoring below 300 occur with every model at $H=6$ and $H=8$: 43 and 11 of 90. They never occur at
-horizons 12 and 14, or in the simulator at any horizon.
-
-Some trends do carry over. $H=6$ is poor in both conditions on both tasks. At horizons 12 and 14, more candidates
-help in both conditions on both tasks, as Figure~12 reports for the simulator. At the shorter horizons the effect
-is mixed. On cartpole, more candidates change the return by at most 18 in either condition. On cheetah in the
-simulator they help at $H=8$ (827 to 893) but not at $H=6$ (654 at $J=300$, 565 at $J=1000$). With the learned
-model they help at $H=6$ but not at $H=8$ (573 at $J=300$, 545 at $J=1000$). The paper's own setting ranks first with the learned model on both tasks, and second (cartpole)
+horizons 12 and 14, or in the simulator at any horizon. Some trends do carry over (Appendix~\ref{appx:planner}).
+The paper's own setting ranks first with the learned model on both tasks, and second (cartpole)
 and fourth (cheetah) in the simulator.
 
 \begin{table}[t]
@@ -472,13 +452,10 @@ paper) and 810 for PlaNet ($\approx$825); the paper's values are medians read of
 agent therefore scores somewhat higher than the paper's, and the gap is smaller. We did not test why; possible
 causes are the newer MuJoCo and our 3 seeds against 5.
 
-At the end of training the random-collection models also predict reward worse than the RSSM trained on planned
-data (Table~\ref{tab:collection-prediction}). The error one step ahead is 0.258 against 0.029, and from states
-that see the real images it is 0.201 against 0.022, about nine times as large. At 12 steps the gap is smaller (1.93
-against 1.43). These values come from the final test episodes of each run, so only the size of the difference is
-meaningful (Table~\ref{tab:prediction} uses 5 fresh episodes). This fits the paper's reasoning that random episodes
-rarely reach the states a planning agent visits, so the model learns less about reward there. But each model is
-tested on its own policy's episodes, and we did not measure state coverage.
+The random-collection models also predict reward worse (Table~\ref{tab:collection-prediction}): 0.258 against
+0.029 one step ahead, 0.201 against 0.022 from filtered states, and 1.93 against 1.43 at 12 steps (different test
+episodes, so only the size of the gap is meaningful). This fits the paper's reasoning that random episodes rarely
+reach the states a planning agent visits, but we did not measure state coverage.
 
 \subsection{Results beyond the original paper}
 
@@ -521,21 +498,8 @@ could afford.
 \subsubsection{Why the deterministic model fails: how its transition is trained}
 \label{sec:diag}
 
-\begin{figure}[t]
-\begin{center}
-\includegraphics[width=\linewidth]{figures/diagnostics.pdf}
-\end{center}
-\vspace{-1em}
-\caption{Diagnostic runs on cartpole swingup (one seed each, paper's setting, 250 episodes), with the RSSM and
-\detm{} tuning runs for reference. Left: test return. Middle: KL between posterior and prior. The dotted line marks
-the 3 free nats, below which the KL is not penalised; \detnofree{} and \detmse{} overlap near 0. Right: the prior's
-mean standard deviation (log scale), which \detmse{}'s loss does not use. Smoothed over 50 (left) and 9 (others)
-episodes.}
-\label{fig:diagnostics}
-\end{figure}
-
 A deterministic model might fail because it lacks randomness, as the paper argues, or because its open-loop
-transition is poorly trained. Figure~\ref{fig:diagnostics} shows a mechanism for the second (numbers in
+transition is poorly trained. Figure~\ref{fig:diagnostics} in Appendix~\ref{appx:tuning} shows a mechanism for the second (numbers in
 Table~\ref{tab:diagnostics}). \detm{}'s KL settles at 1.7 nats, below the free-nats threshold, so its prior gets
 almost no gradient; the RSSM's stays near 2.5. Because \detm{} never samples, it can also inflate its standard
 deviations without penalty, which lowers the KL further. Its prior's standard deviation rises to 1.3, and to
@@ -553,18 +517,7 @@ explanation. With one seed each, 229 against 194 is within noise.
 \subsubsection{Reward prediction over the planning horizon}
 \label{sec:prediction}
 
-\begin{figure}[t]
-\begin{center}
-\includegraphics[width=\linewidth]{figures/prediction.pdf}
-\end{center}
-\vspace{-1em}
-\caption{Reward prediction error after training, by imagined step (log scale), on 5 fresh episodes of each agent's
-own policy. Lines: mean over 3 seeds; shaded: lowest to highest seed. Squares at ``filt.'' are each model's error
-from states that see the real images, a floor (hollow: tuned deterministic model).}
-\label{fig:prediction}
-\end{figure}
-
-Figure~\ref{fig:prediction} (full table in Appendix~\ref{appx:prediction}) shows where each model goes wrong. The
+Figure~\ref{fig:prediction} and Table~\ref{tab:prediction} (Appendix~\ref{appx:prediction}) show where each model goes wrong. The
 RSSM's error one step ahead is barely above its floor (cartpole 0.029 against 0.022; cheetah 0.048 against 0.044)
 and grows smoothly over the horizon. \detm{}'s error jumps at once, to 2.7$\times$ its floor on cartpole (0.387
 against 0.142) and 14$\times$ on cheetah (0.182 against 0.013), so the planner ranks action sequences with
@@ -579,6 +532,7 @@ episodes easy to predict and explains its very low floor there.
 \subsubsection{Does earlier history help when vision is interrupted?}
 \label{sec:history}
 With normal vision, mean window return was 140.43 with the carried state and 139.67 after five-step reconstruction. With blackout the corresponding values were 102.30 and 95.35. From the unrounded paired returns, the history benefits were 0.76 and 6.96 points, giving an interaction of $+6.20$. The three checkpoint means were $+1.86$, $+12.06$ and $+4.69$ (Figure~\ref{fig:claim2memory}). The interaction was positive in 21 of 30 blocks and ranged from $-18.00$ to $+45.62$. Over the whole episode the mean interaction was $+22.25$, with seed means of $+33.29$, $+37.48$ and $-4.03$. Agreement across checkpoint means was therefore specific to the primary window.
+The direction survives omitting any one checkpoint or start, most of the interaction accrues during the blackout ($+4.65$ of $+6.20$), and with matched actions full history predicts reward ten steps ahead better in 29 of 30 comparisons (Appendix~\ref{appx:history}).
 
 \begin{figure}[t]
 \centering
@@ -587,46 +541,6 @@ With normal vision, mean window return was 140.43 with the carried state and 139
 \label{fig:claim2memory}
 \end{figure}
 
-\paragraph{Does one checkpoint account for the effect?}
-Checkpoint 1 shows the largest interaction in Figure~\ref{fig:claim2memory}
-($+12.06$, against $+1.86$ and $+4.69$ for checkpoints 0 and 2).
-Dropping checkpoint 1 reduces the pooled interaction from $+6.20$ to
-$+3.28$ points. Dropping checkpoint 0 or 2 gives $+8.37$ and $+6.96$,
-respectively. We also repeat the calculation after omitting each of the
-ten environment seeds in turn, removing the same start from all three
-checkpoints. The resulting means range from $+4.84$ to $+7.49$.
-The direction therefore survives omission of any one checkpoint or start,
-although the estimated size depends on which checkpoints are included.
-
-\paragraph{When does the history benefit emerge?}
-We decompose the primary 20-decision interaction into the ten decisions
-without visual input and the ten decisions after observations resume.
-The mean interaction is $+4.648$ during the blackout and $+1.555$ during
-recovery, summing to the $+6.20$ interaction over the full window.
-All three checkpoint means are positive during blackout ($+6.55$,
-$+4.68$ and $+2.71$), whereas recovery-period effects vary across
-checkpoints ($-4.69$, $+7.38$ and $+1.98$). Thus, the average interaction
-arises mainly during visual loss, while the additional effect after
-vision returns is smaller and less consistent.
-
-\paragraph{Does longer history improve reward forecasts?}
-We replay the normal-vision, full-history trajectory for each checkpoint and start. From the last frame before blackout ($t-1$), we initialise the same frozen RSSM either with its carried state or by replaying five observations. Both states receive the same ten recorded actions without new images. For each horizon we average ten latent samples with matched random draws, then take the absolute difference from the observed reward at that decision. The replay reproduces the archived trajectory prefix and all ten target rewards.
-
-\begin{table}[ht]
-\centering
-\caption{Reward prediction on cartpole. Each row summarises the same 30 matched checkpoint--start pairs. Reduction is short-history MAE minus full-history MAE.}
-\begin{tabular}{rrrrr}
-\hline
-Steps ahead & Full MAE & Short MAE & Reduction & Full better \\
-\hline
-1 & 0.017 & 0.108 & 0.091 & 22/30 \\
-5 & 0.078 & 0.245 & 0.167 & 29/30 \\
-10 & 0.642 & 1.390 & 0.748 & 29/30 \\
-\hline
-\end{tabular}
-\end{table}
-
-At ten steps the reduction was 1.155, 0.572 and 0.516 reward units for checkpoints 0, 1 and 2. At one step a single start accounted for most of the mean reduction. These exploratory forecasts measure the information available along the full-history policy's actions. Establishing whether improved forecasts explain the control benefit would also require measuring how they change the planner's choice among candidate actions.
 
 
 \section{Discussion}
@@ -665,20 +579,14 @@ the paper uses. Choosing by our simulator grid would have cost 19\% of the retur
 useful first filter: it rules out $H=6$ on both tasks and finds the jump between 8 and 12 on cartpole. But the
 final choice should be checked with the learned model, which is cheap: evaluating one trained model on all 12
 settings took 7--12 minutes, against 3.9--5.3 hours to train it. We did not test why the learned model needs longer
-plans on cheetah. Part of its short-horizon loss comes from episodes that fail outright, scoring below 300, but we
-did not inspect what the cheetah does in them. For the
-500-episode RSSMs of Claim~1, the imagination test shows reward error growing smoothly up to 12 steps, so model
-error need not rule out the longer horizon.
+plans on cheetah; part of its short-horizon loss comes from episodes that fail outright.
 
 \paragraph{Limitations of Claim 3.} We have 3 models per task and 10 episodes per setting and model. The interval
-on rank agreement covers episode noise only, but the per-model values tell the same story. Our true simulator
-scores higher on cheetah than the paper's: 773 against 656 at the paper's setting, and 893 against Figure~12's
-maximum of 837. We do not know why. Our returns come from the environment itself, so possible causes are the
-newer MuJoCo and \texttt{dm\_control}, or details of the paper's simulator planner that it does not describe.
-This shifts absolute returns, but the comparison is between our two conditions, which share the environment. Our
-grid is coarser than Figure~12: it has no $H=10$ or $J=500$, and the iterations and refit fraction are fixed. The
-paper reports planner settings only for cheetah, so our cartpole result goes beyond its evidence rather than
-testing it.
+on rank agreement covers episode noise only, but the per-model values tell the same story. We do not know why our
+true simulator scores higher on cheetah than the paper's; possible causes are the newer MuJoCo and
+\texttt{dm\_control}, or undescribed details of the paper's simulator planner. This shifts absolute returns, but
+both our conditions share the environment. Our grid is coarser than Figure~12 (no $H=10$ or $J=500$; iterations and
+refit fraction fixed), and our cartpole result goes beyond the paper's evidence rather than testing it.
 \paragraph{Claim 4: data collection.} Planning-based collection is necessary on cartpole: random collection gives
 about half the return (424 against 810) and no seed overlaps. The test shows that the data matters, not why.
 Random and planned episodes differ in the states they cover and in their quality at once, and our reward-prediction
@@ -693,10 +601,9 @@ The paper lists every hyperparameter of the RSSM agent and describes the algorit
 settled the remaining details: the reward network's size, the reward loss scale, the SSM's structure and the
 \texttt{mean\_only} option. With those, our port matched the paper's scores without any tuning.
 Released weights made it possible to evaluate all four conditions with the same planner and no additional training.
-For Claim 3, MuJoCo's batched rollouts made planning in the true simulator affordable: a full grid of 12 settings
-took 1--2 hours on 12 CPU threads, and the learned-model grids needed no retraining.
-For Claim 4, episode collection goes through a single method, so the ablation is one new file that swaps it, with no change to existing code, 
-and the planned baseline was already trained for Claim~1.
+For Claim 3, MuJoCo's batched rollouts made planning in the true simulator affordable (1--2 hours per grid on 12
+CPU threads). For Claim 4, episode collection goes through a single method, so the ablation is one new file, and
+the planned baseline was already trained for Claim~1.
 
 \subsection{What was difficult}
 
@@ -707,12 +614,9 @@ transition untrained, and we found this only after tuning it. Figure~4 has no ac
 values off the plot. Finally, at 6--9 GPU-hours per run the experiment occupied a shared GPU for five days (30
 November to 5 December 2026), and sessions paused when idle, so our runner had to save and resume every run.
 The first rollout after initialisation gave a different pre-intervention trajectory. An unscored warm-up per checkpoint resolved this discrepancy; we verified the pre-intervention trajectory in every scored block.
-For Claim 3, the paper gives the settings of its true-simulator planner but not its implementation. Its fixed
-$K=100$ cannot be used with $J=100$ candidates, so we take the refit fraction of 0.1 from Figure~12. To score
-thousands of rollouts per step, we reimplement the reward formulas and test them against the environment's.
-MuJoCo's batched rollout reports sensor values from before each step, so we run one extra step to align them.
-For Claim 4, Figure~5 has no table either, so we read its values off the plot. On a fresh RenkuLab session the code failed until we ran the repository's setup script, because the session's own Python path shadowed the project environment. 
-A cluster maintenance later paused the session, but all three runs had finished.
+For Claim 3, the paper gives the settings of its true-simulator planner but not its implementation, and its fixed
+$K=100$ cannot be used with $J=100$ candidates, so we take the refit fraction of 0.1 from Figure~12.
+For Claim 4, Figure~5 has no table either, so we read its values off the plot.
 
 \subsection{Communication with the original authors}
 
@@ -729,13 +633,13 @@ deterministic model does not learn at all. With an equal tuning budget for every
 unchanged, and beyond the paper we show that the deterministic model's failure is not due to how its transition is
 trained. The main limitations are the small tuning budget, the shortened training and the two tasks. With more
 compute we would run 1,000 episodes on all six tasks, tune over free nats and model size, and train a deterministic
-model with injected noise to separate the paper's two explanations. On cartpole, the episode-1,000 RSSM checkpoints obtained a larger short-window benefit from history during temporary visual loss. Most of the mean interaction accrued during visual loss. On matched actions, full history reduced ten-step reward prediction error in 29 of 30 comparisons.
+model with injected noise to separate the paper's two explanations. On cartpole, trained RSSMs benefit more from their history during a temporary visual loss, and with matched actions full history reduces ten-step reward prediction error in 29 of 30 comparisons.
 For Claim 3 we planned with the same CEM planner in the true simulator and in trained models. Settings tuned with
 the simulator transfer to the learned model on cartpole but not on cheetah, where the learned model prefers horizon
 12 to the simulator's 8. The paper's own setting is the best with the learned model on both tasks. With more compute
 we would add the other four tasks and Figure~12's full grid, and check settings chosen with the learned model on
-fresh seeds. For Claim 4 we replaced the planner's data collection with random actions on cartpole. The return at episode 500 falls from 810 to 424 and no seed overlaps, 
-so collection by planning is necessary there, as the paper reports, although our random-collection agent scores above the paper's. With more 
+fresh seeds. For Claim 4 we replaced the planner's data collection with random actions on cartpole. The return at episode 500 falls from 810 to 424 with no seed overlap, so collection by planning is
+necessary there, as the paper reports. With more 
 compute we would run the other five tasks and vary the exploration noise.
 
 % ---------------------------------------------------------------------
@@ -873,8 +777,33 @@ standard deviation are means over the last 25 episodes.}
 \end{center}
 \end{table}
 
+\begin{figure}[h]
+\begin{center}
+\includegraphics[width=\linewidth]{figures/diagnostics.pdf}
+\end{center}
+\vspace{-1em}
+\caption{Diagnostic runs on cartpole swingup (one seed each, paper's setting, 250 episodes), with the RSSM and
+\detm{} tuning runs for reference. Left: test return. Middle: KL between posterior and prior. The dotted line marks
+the 3 free nats, below which the KL is not penalised; \detnofree{} and \detmse{} overlap near 0. Right: the prior's
+mean standard deviation (log scale), which \detmse{}'s loss does not use. Smoothed over 50 (left) and 9 (others)
+episodes.}
+\label{fig:diagnostics}
+\end{figure}
+
 \subsection{Reward prediction}
 \label{appx:prediction}
+
+\begin{figure}[h]
+\begin{center}
+\includegraphics[width=\linewidth]{figures/prediction.pdf}
+\end{center}
+\vspace{-1em}
+\caption{Reward prediction error after training, by imagined step (log scale), on 5 fresh episodes of each agent's
+own policy. Lines: mean over 3 seeds; shaded: lowest to highest seed. Squares at ``filt.'' are each model's error
+from states that see the real images, a floor (hollow: tuned deterministic model).}
+\label{fig:prediction}
+\end{figure}
+
 
 \begin{table}[h]
 \caption{Imagination test after training on 5 fresh episodes per run, mean over 3 seeds. Absolute reward error $k$
@@ -909,8 +838,26 @@ RSSM, planned collection (Table~\ref{tab:prediction}) & 0.022 & 0.029 & 1.43 \\
 \end{tabular}
 \end{center}
 \end{table}
-\subsection{Planner study: full grid}
+\subsection{Planner study: curves and full grid}
 \label{appx:planner}
+
+\begin{figure}[h]
+\begin{center}
+\includegraphics[width=\linewidth]{figures/planner.pdf}
+\end{center}
+\vspace{-1em}
+\caption{Claim 3: return by planning horizon with the true simulator (black) and the learned model (blue, mean of
+3 models), for each candidate count $J$ (line style). Each point is the mean of 10 episodes, per model for the
+learned model. The shaded band spans the lowest to the highest model at $J=1000$. Stars mark each condition's best
+setting.}
+\label{fig:planner}
+\end{figure}
+
+Some trends do carry over. $H=6$ is poor in both conditions on both tasks. At horizons 12 and 14, more candidates
+help in both conditions on both tasks, as Figure~12 reports for the simulator. At the shorter horizons the effect
+is mixed. On cartpole, more candidates change the return by at most 18 in either condition. On cheetah in the
+simulator they help at $H=8$ (827 to 893) but not at $H=6$ (654 at $J=300$, 565 at $J=1000$). With the learned
+model they help at $H=6$ but not at $H=8$ (573 at $J=300$, 545 at $J=1000$).
 
 \begin{table}[h]
 \caption{Claim 3: return for every planner setting. Simulator: mean of 10 episodes. Learned model: mean $\pm$
@@ -923,6 +870,51 @@ interval from resampling episodes.}
 \input{tables/planner.tex}
 \end{center}
 \end{table}
+
+\subsection{History intervention: robustness and reward forecasts}
+\label{appx:history}
+
+\paragraph{Does one checkpoint account for the effect?}
+Checkpoint 1 shows the largest interaction in Figure~\ref{fig:claim2memory}
+($+12.06$, against $+1.86$ and $+4.69$ for checkpoints 0 and 2).
+Dropping checkpoint 1 reduces the pooled interaction from $+6.20$ to
+$+3.28$ points. Dropping checkpoint 0 or 2 gives $+8.37$ and $+6.96$,
+respectively. We also repeat the calculation after omitting each of the
+ten environment seeds in turn, removing the same start from all three
+checkpoints. The resulting means range from $+4.84$ to $+7.49$.
+The direction therefore survives omission of any one checkpoint or start,
+although the estimated size depends on which checkpoints are included.
+
+\paragraph{When does the history benefit emerge?}
+We decompose the primary 20-decision interaction into the ten decisions
+without visual input and the ten decisions after observations resume.
+The mean interaction is $+4.648$ during the blackout and $+1.555$ during
+recovery, summing to the $+6.20$ interaction over the full window.
+All three checkpoint means are positive during blackout ($+6.55$,
+$+4.68$ and $+2.71$), whereas recovery-period effects vary across
+checkpoints ($-4.69$, $+7.38$ and $+1.98$). Thus, the average interaction
+arises mainly during visual loss, while the additional effect after
+vision returns is smaller and less consistent.
+
+\paragraph{Does longer history improve reward forecasts?}
+We replay the normal-vision, full-history trajectory for each checkpoint and start. From the last frame before blackout ($t-1$), we initialise the same frozen RSSM either with its carried state or by replaying five observations. Both states receive the same ten recorded actions without new images. For each horizon we average ten latent samples with matched random draws, then take the absolute difference from the observed reward at that decision. The replay reproduces the archived trajectory prefix and all ten target rewards.
+
+\begin{table}[h]
+\centering
+\caption{Reward prediction on cartpole. Each row summarises the same 30 matched checkpoint--start pairs. Reduction is short-history MAE minus full-history MAE.}
+\label{tab:history-forecast}
+\begin{tabular}{rrrrr}
+\hline
+Steps ahead & Full MAE & Short MAE & Reduction & Full better \\
+\hline
+1 & 0.017 & 0.108 & 0.091 & 22/30 \\
+5 & 0.078 & 0.245 & 0.167 & 29/30 \\
+10 & 0.642 & 1.390 & 0.748 & 29/30 \\
+\hline
+\end{tabular}
+\end{table}
+
+At ten steps the reduction was 1.155, 0.572 and 0.516 reward units for checkpoints 0, 1 and 2. At one step a single start accounted for most of the mean reduction. These exploratory forecasts measure the information available along the full-history policy's actions. Establishing whether improved forecasts explain the control benefit would also require measuring how they change the planner's choice among candidate actions.
 
 \subsection{Imagined frames}
 \label{appx:frames}
