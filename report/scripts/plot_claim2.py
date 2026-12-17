@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 
 
-CHECKPOINT_COLORS = ("#1C78E5", "#FF6B28", "#00B89C")
+# Deliberately not the model colours of the other figures (blue/orange/teal), which mean RSSM/SSM/Det there.
+CHECKPOINT_COLORS = ("#6A3D9A", "#A6611A", "#636363")
 INK = "#242424"
 
 
@@ -27,7 +28,9 @@ def main():
 
     plt.rcParams.update({
         "font.family": "serif",
-        "font.serif": ["Computer Modern Roman", "CMU Serif", "STIXGeneral", "DejaVu Serif"],
+        "font.serif": ["cmr10"],  # as in figures.py, to match the report's other figures
+        "mathtext.fontset": "cm",
+        "axes.formatter.use_mathtext": True,
         "font.size": 10,
         "axes.titlesize": 11,
         "legend.fontsize": 9,
@@ -63,7 +66,7 @@ def main():
 
     gaps.set_xticks([0, 1], ["Normal vision", "Blackout"])
     gaps.set_xlim(-0.16, 1.16)
-    gaps.set_ylabel("Full − short history return")
+    gaps.set_ylabel("Full $-$ short history return")
     gaps.set_title("History benefit by condition")
     gaps.grid(axis="y", color="#E1E1E1", linewidth=0.75)
     gaps.axhline(0, color="#777777", linestyle="--", linewidth=0.9)
