@@ -86,8 +86,8 @@
 
 \begin{abstract}
 PlaNet \citep{original} plans in the latent space of a recurrent state-space model (RSSM) with a deterministic and
-a stochastic path. We reimplement it in PyTorch and test four claims on cartpole swingup and cheetah run (3 seeds,
-500 episodes). \textbf{Claim 1: both paths are necessary.} The RSSM, a purely stochastic and a purely
+a stochastic path. We reimplement it in PyTorch and test four claims on cartpole swingup and cheetah run (3 seeds;
+500 training episodes, 1,000 for the models of Claims 2 and 3). \textbf{Claim 1: both paths are necessary.} The RSSM, a purely stochastic and a purely
 deterministic model score 810, 377 and 159 on cartpole and 602, 209 and 11 on cheetah, close to the paper, and the
 deterministic agent never beats a random policy. An equal tuning budget leaves the gaps and the ranking unchanged.
 Supported. \textbf{Claim 2: the RSSM's history helps when vision is lost.} On cartpole, keeping the full state
@@ -137,7 +137,7 @@ test return at episode 500, mean over 3 seeds, unless stated otherwise.}
 Claim & What we change & Main result & Verdict \\
 \midrule
 1a.\ The stochastic path is necessary & \detm{}: the RSSM without sampling (Fig.~\ref{fig:ablations}c) &
-159 vs.\ 810 (cartpole), 11 vs.\ 602 (cheetah); no better than a random policy, also when tuned & Supported \\
+159 vs.\ 810 (cartpole), 11 vs.\ 602 (cheetah); not significantly better than a random policy, also when tuned & Supported \\
 1b.\ The deterministic path is necessary & SSM: no recurrent path (Fig.~\ref{fig:ablations}b) &
 377 vs.\ 810, 209 vs.\ 602; every SSM seed below every RSSM seed, also when tuned & Supported \\
 2.\ History helps when vision is lost (our test) & Rebuild the state from 5 images; 10-step blackout
@@ -158,7 +158,7 @@ vs.\ the learned model, 12 settings (Fig.~\ref{fig:ablations}e) & Rank agreement
 \label{sec:scope}
 
 We test the following claims. For the paper's values at episode 500 we give its medians over 5 seeds and 10
-trajectories, read off its figures, as it gives no tables.
+trajectories, read off its figures, as it gives no tables for them.
 \begin{itemize}
   \item \textbf{Claim 1a (the stochastic part is necessary).} With a purely deterministic transition the agent does
   not learn: its return stays at its initial level, about 185 on cartpole swingup and 25 on cheetah run, while the
@@ -204,7 +204,7 @@ cheetah improves only after episode 750.
 
 The official implementation \citep{planetcode} needs TensorFlow~1 and CUDA~10, which do not run on current GPUs, so
 we ported it to PyTorch \citep{paszke2019pytorch}. Where the paper and the official code differ we follow the code,
-which produced the published results (Appendix~\ref{appx:implementation}). The paper lists every hyperparameter of
+which produced the published results (Appendix~\ref{appx:implementation}). The paper lists most hyperparameters of
 the RSSM agent but describes each baseline in a single phrase, so we built them from the official code's options.
 
 \subsection{Algorithm and model descriptions}
@@ -283,7 +283,7 @@ functions against the environment's rewards on both tasks, and returns are alway
 actions, drawn by the function that plays the initial episodes, instead of by the planner under noise 0.3. The
 flag \texttt{--random-collection} of \texttt{planet/collection\_study.py} swaps this one call: the model, the 100
 updates per episode and the planner used at test time are unchanged, so test episodes still plan without noise and
-any difference comes from the data. Each run checks that it replaced all 495 planned episodes.
+any difference comes from the data. Each run counts the episodes it replaced and stops with an error if there were none.
 
 \subsection{Environments}
 
@@ -558,8 +558,8 @@ locates the failure. The RSSM's reward error one step ahead is barely above its 
 against 0.022; cheetah 0.048 against 0.044) and grows smoothly over the horizon. \detm{}'s jumps at once, to
 2.7$\times$ its floor on cartpole (0.387 against 0.142) and 14$\times$ on cheetah (0.182 against 0.013), so the
 planner ranks action sequences with unreliable rewards from the first imagined step. The SSM has a higher floor
-(0.079 and 0.139), as it has no deterministic memory to carry information between frames, and its error grows
-faster than the RSSM's. Each model is tested on its own policy's episodes; the deterministic cheetah barely moves
+(0.079 and 0.139), as it has no deterministic memory to carry information between frames, and its error stays
+above the RSSM's at every imagined step. Each model is tested on its own policy's episodes; the deterministic cheetah barely moves
 (Appendix~\ref{appx:frames}), which explains its very low floor there.
 
 
@@ -569,7 +569,7 @@ faster than the RSSM's. Each model is tested on its own policy's episodes; the d
 \paragraph{Claim 1: model design.} Both parts of the claim are supported on the two tasks we tested. Our numbers
 match the paper's Figure~4 closely, and the concern that motivated our study, untuned baselines, does not change
 the conclusion: with the same four-setting budget for every model the gaps barely move, the ranking holds for
-every seed, and the deterministic agent still does no better than random. Our single-seed diagnostics also argue against a
+every seed, and the deterministic agent is still not significantly better than random. Our single-seed diagnostics also argue against a
 simpler explanation the paper leaves open: with free nats the deterministic transition is poorly trained, but
 training it with a plain squared error improves one-step prediction without rescuing the agent. Of the paper's two reasons why
 randomness helps, partial observability of the initial states and a safety margin that makes plans robust, our
@@ -596,7 +596,7 @@ paper's only evidence on planner settings, from the true simulator, points elsew
 favours horizon 8, as the paper says, while the learned model does best at 12, the value the paper uses; choosing
 by the simulator would have cost 19\% of the return. The simulator is still a useful first filter: it rules out
 $H=6$ on both tasks and finds the jump between 8 and 12 on cartpole. But the final choice should be checked with
-the learned model, which is cheap: evaluating one trained model on all 12 settings took 7--12 minutes, against
+the learned model, which is cheap: evaluating one trained model on all 12 settings took 6--13 minutes, against
 3.9--5.3 hours to train it. \emph{Limitations:} 3 models per task and 10 episodes per setting and model; the
 interval on rank agreement covers episode noise only, though the per-model values tell the same story. We do not
 know why our simulator scores higher on cheetah than the paper's (newer MuJoCo, or undescribed details of its
@@ -612,7 +612,7 @@ collection by planning necessary, so we cannot say how far the result extends.
 
 \subsection{What was easy}
 
-The paper lists every hyperparameter of the RSSM agent, and the official code settled the rest, so our port matched
+The paper lists most hyperparameters of the RSSM agent, and the official code settled the rest, so our port matched
 the paper's scores without tuning. Claim~2 needed no training, as it reuses trained weights. For Claim~3, MuJoCo's
 batched rollouts made planning in the true simulator affordable. Claim~4 changes a single method, and its baseline
 was already trained for Claim~1.
@@ -637,7 +637,7 @@ We did not contact the original authors.
 \label{sec:conclusion}
 
 We reimplemented PlaNet in PyTorch and tested four claims on cartpole swingup and cheetah run with 3 seeds and 500
-episodes. \textbf{Claim~1:} the RSSM far outperforms a purely stochastic model, and a purely deterministic model
+training episodes (1,000 for the models of Claims 2 and 3). \textbf{Claim~1:} the RSSM far outperforms a purely stochastic model, and a purely deterministic model
 does not learn at all, as in the paper's Figure~4; this holds under an equal tuning budget, and a single-seed
 diagnostic suggests that the deterministic model's failure is not due to how its transition is trained.
 \textbf{Claim~2:} on cartpole, trained RSSMs benefit on average more from their history during a temporary loss of
@@ -715,7 +715,7 @@ Episodes per run & 500 final, 250 tuning (paper: 1000) & ours \\
 
 Latent overshooting is left out, as the paper's Appendix~A reports it is not needed for the RSSM. Replay chunks are
 sampled uniformly, as in the paper's Algorithm~1. PyTorch initialises the GRU differently from TensorFlow. For speed
-we keep the replay buffer on the GPU and compile the RSSM and CEM loops with TorchScript; neither changes the
+we keep the replay buffer on the GPU where it fits (in CPU memory for Claim~1's cheetah runs) and compile the RSSM and CEM loops with TorchScript; neither changes the
 algorithm.
 
 Every variant is the RSSM agent plus command-line flags: SSM \texttt{--model ssm}; \detm{} \texttt{--mean-only};
